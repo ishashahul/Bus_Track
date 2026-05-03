@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Analytics — PyTransit Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>📊 Analytics Dashboard</h2>
+        <p class="subtitle">Fleet performance, delays, and on-time metrics (last 7 days)</p>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="label">Trips Today</div>
+        <div class="value blue">{{ trips_today }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">On-Time Performance</div>
+        <div class="value {% if on_time_pct >= 90 %}green{% elif on_time_pct >= 70 %}amber{% else %}red{% endif %}">
+            {{ on_time_pct }}%
+        </div>
+    </div>
+</div>
+
+<!-- Charts row -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div class="chart-card">
+        <h3>📈 Daily Trip Volume</h3>
+        <canvas id="dailyTripsChart"></canvas>
+    </div>
+    <div class="chart-card">
+        <h3>⏱️ Average Delay by Route</h3>
+        <canvas id="delayChart"></canvas>
+    </div>
+</div>
+
+<div class="chart-card" style="margin-top: 16px;">
+    <h3>🎯 Trip Status Distribution</h3>
+    <div style="max-width: 400px; margin: 0 auto;">
+        <canvas id="statusChart"></canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const dailyTrips = JSON.parse('{{ daily_trips_json|escapejs }}');
+    const routeStats = JSON.parse('{{ route_stats_json|escapejs }}');
+    const statusData = JSON.parse('{{ status_data_json|escapejs }}');
+
+    // Chart defaults
+    Chart.defaults.color = '#9090b0';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+
+    // ── Daily Trips Chart ──
+    new Chart(document.getElementById('dailyTripsChart'), {
+        type: 'line',
+        data: {
+            labels: dailyTrips.map(d => d.date),
+            datasets: [{
+                label: 'Trips',
+                data: dailyTrips.map(d => d.count),
+                borderColor: '#4f8cff',
+                backgroundColor: 'rgba(79, 140, 255, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#4f8cff',
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+                x: { grid: { display: false } },
+            },
+        },
+    });
+
+    // ── Delay by Route Chart ──
+    new Chart(document.getElementById('delayChart'), {
+        type: 'bar',
+        data: {
+            labels: routeStats.map(r => r.name),
+            datasets: [{
+                label: 'Avg Delay (sec)',
+                data: routeStats.map(r => r.avg_delay_seconds),
+                backgroundColor: routeStats.map(r => r.color + '99'),
+                borderColor: routeStats.map(r => r.color),
+                borderWidth: 1,
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+                x: { grid: { display: false } },
+            },
+        },
+    });
+
+    // ── Status Distribution Chart ──
+    const statusColors = {
+        'scheduled': '#4f8cff',
+        'in_progress': '#fbbf24',
+        'completed': '#34d399',
+        'cancelled': '#f87171',
+    };
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(statusData),
+            datasets: [{
+                data: Object.values(statusData),
+                backgroundColor: Object.keys(statusData).map(s => statusColors[s] || '#a78bfa'),
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 16 },
+                },
+            },
+            cutout: '65%',
+        },
+    });
+</script>
+{% endblock %}

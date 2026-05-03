@@ -1,0 +1,14 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+
+COPY workers/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY workers/ /app/workers/
+COPY ml/ /app/ml/
+COPY .env.example /app/.env
+
+CMD ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--beat"]

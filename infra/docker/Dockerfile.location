@@ -1,0 +1,11 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+
+COPY backend/location_service/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/location_service/ /app/backend/location_service/
+COPY .env.example /app/.env
+
+CMD ["python", "-m", "backend.location_service.main"]

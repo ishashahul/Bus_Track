@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Assignments — PyTransit Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>👷 Driver Assignments</h2>
+    <p class="subtitle">Latest active and historical assignments</p>
+  </div>
+</div>
+
+<div class="chart-card">
+  <table style="width:100%; border-collapse: collapse;">
+    <thead>
+      <tr style="text-align:left; color: var(--text-secondary);">
+        <th style="padding: 10px;">Driver</th>
+        <th style="padding: 10px;">Bus</th>
+        <th style="padding: 10px;">Route</th>
+        <th style="padding: 10px;">Status</th>
+        <th style="padding: 10px;">Assigned At</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assignments %}
+      <tr style="border-top: 1px solid var(--border);">
+        <td style="padding: 10px;">{{ a.driver.full_name|default:a.driver.email }}</td>
+        <td style="padding: 10px;">{{ a.bus.bus_number }}</td>
+        <td style="padding: 10px;">{{ a.route.name }}</td>
+        <td style="padding: 10px;">{% if a.is_active %}Active{% else %}Inactive{% endif %}</td>
+        <td style="padding: 10px;">{{ a.assigned_at }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="padding:10px;">No assignments found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

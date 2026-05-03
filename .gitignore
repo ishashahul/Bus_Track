@@ -1,0 +1,72 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+*.whl
+
+# ── Environment ──
+.env
+.env.local
+.env.*.local
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Docker ──
+docker-compose.override.yml
+
+# ── ML Models (large binaries) ──
+ml/models/*.pkl
+ml/models/*.joblib
+ml/data/*.csv
+!ml/data/.gitkeep
+
+# ── PostgreSQL data ──
+pgdata/
+
+# ── Redis ──
+dump.rdb
+
+# ── Mosquitto ──
+mosquitto/data/
+mosquitto/log/
+
+# ── Django ──
+apps/admin_dashboard/staticfiles/
+apps/admin_dashboard/db.sqlite3
+
+# ── Flutter ──
+apps/driver_app/.dart_tool/
+apps/driver_app/.packages
+apps/driver_app/build/
+apps/driver_app/.flutter-plugins
+apps/driver_app/.flutter-plugins-dependencies
+apps/passenger_app/.dart_tool/
+apps/passenger_app/.packages
+apps/passenger_app/build/
+apps/passenger_app/.flutter-plugins
+apps/passenger_app/.flutter-plugins-dependencies
+
+# ── Testing ──
+.coverage
+htmlcov/
+.pytest_cache/
+
+# ── Logs ──
+*.log
+logs/

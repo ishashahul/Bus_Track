@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Notifications — PyTransit Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>🔔 Notifications</h2>
+    <p class="subtitle">Persistent notification history</p>
+  </div>
+</div>
+
+<div class="chart-card">
+  <table style="width:100%; border-collapse: collapse;">
+    <thead>
+      <tr style="text-align:left; color: var(--text-secondary);">
+        <th style="padding: 10px;">Type</th>
+        <th style="padding: 10px;">Priority</th>
+        <th style="padding: 10px;">Title</th>
+        <th style="padding: 10px;">Message</th>
+        <th style="padding: 10px;">Created At</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n in notifications %}
+      <tr style="border-top: 1px solid var(--border);">
+        <td style="padding: 10px;">{{ n.type }}</td>
+        <td style="padding: 10px;">{{ n.priority }}</td>
+        <td style="padding: 10px;">{{ n.title }}</td>
+        <td style="padding: 10px;">{{ n.message }}</td>
+        <td style="padding: 10px;">{{ n.created_at }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="padding:10px;">No notifications found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

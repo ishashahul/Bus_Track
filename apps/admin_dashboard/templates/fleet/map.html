@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Live Map — PyTransit Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 style="background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🗺️ Live Fleet Monitoring</h2>
+        <p class="subtitle">System status: <span style="color: var(--accent-green); font-weight: 600;">Operational</span></p>
+    </div>
+    <div class="live-badge" style="background: rgba(56, 189, 248, 0.1); color: var(--accent-blue); padding: 8px 16px; border: 1px solid rgba(56, 189, 248, 0.2);">LIVE FEED</div>
+</div>
+
+<!-- Stats -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="label">Active Buses</div>
+        <div class="value blue" id="active-bus-count">{{ bus_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">Active Routes</div>
+        <div class="value green">{{ route_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">WS Connections</div>
+        <div class="value amber" id="ws-status">Connecting...</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">Last Update</div>
+        <div class="value" style="font-size: 16px;" id="last-update">—</div>
+    </div>
+</div>
+
+<!-- Map -->
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bus-marker-container { position: relative; width: 40px; height: 40px; }
+    .bus-icon {
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 16px;
+        position: absolute; top: 5px; left: 5px;
+        z-index: 2;
+        box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    }
+    .bus-pulse {
+        position: absolute; top: 0; left: 0;
+        width: 40px; height: 40px;
+        border-radius: 50%;
+        opacity: 0.6;
+        animation: markerPulse 2s infinite ease-out;
+        z-index: 1;
+    }
+    @keyframes markerPulse {
+        0% { transform: scale(0.5); opacity: 0.8; }
+        100% { transform: scale(1.5); opacity: 0; }
+    }
+    .map-container { 
+        height: 650px !important; 
+        box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        border: 1px solid rgba(255,255,255,0.1) !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ── Initialize Leaflet map with Dark Mode ──
+    const map = L.map('map', {
+        zoomControl: false,
+    }).setView([12.9716, 77.5946], 12); 
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap contributors © CARTO',
+        maxZoom: 19,
+    }).addTo(map);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // Parse server data
+    const buses = JSON.parse('{{ buses_json|escapejs }}');
+    const routes = JSON.parse('{{ routes_json|escapejs }}');
+    const wsUrl = '{{ ws_url }}';
+
+    // ── Bus markers ──
+    const busMarkers = {};
+
+    function createBusIcon(color) {
+        return L.divIcon({
+            html: `<div class="bus-marker-container">
+                <div class="bus-pulse" style="background: ${color}"></div>
+                <div class="bus-icon" style="background: ${color}">🚌</div>
+            </div>`,
+            iconSize: [40, 40],
+            iconAnchor: [20, 20],
+            className: 'custom-bus-icon',
+        });
+    }
+
+    // Place initial bus markers
+    buses.forEach(bus => {
+        const marker = L.marker([bus.latitude, bus.longitude], {
+            icon: createBusIcon('#4f8cff'),
+        }).addTo(map);
+        marker.bindPopup(`<b>${bus.bus_number}</b><br>Speed: ${bus.speed} km/h`);
+        busMarkers[bus.bus_id] = marker;
+    });
+
+    // ── Draw route lines and stop markers ──
+    routes.forEach(route => {
+        if (route.stops.length > 0) {
+            const coords = route.stops.map(s => [s.latitude, s.longitude]);
+            L.polyline(coords, {
+                color: route.color,
+                weight: 3,
+                opacity: 0.7,
+                dashArray: '8, 8',
+            }).addTo(map);
+
+            route.stops.forEach(stop => {
+                L.circleMarker([stop.latitude, stop.longitude], {
+                    radius: 6,
+                    fillColor: route.color,
+                    color: '#fff',
+                    weight: 2,
+                    fillOpacity: 0.8,
+                }).addTo(map).bindPopup(`<b>${stop.name}</b><br>${route.route_code}`);
+            });
+        }
+    });
+
+    // ── WebSocket connection for live updates ──
+    let ws;
+    function connectWebSocket() {
+        ws = new WebSocket(`${wsUrl}/bus/global`);
+
+        ws.onopen = () => {
+            document.getElementById('ws-status').textContent = 'Connected';
+            document.getElementById('ws-status').style.color = '#34d399';
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'position_update') {
+                updateBusPosition(data);
+            }
+        };
+
+        ws.onclose = () => {
+            document.getElementById('ws-status').textContent = 'Reconnecting...';
+            document.getElementById('ws-status').style.color = '#fbbf24';
+            setTimeout(connectWebSocket, 3000);
+        };
+
+        ws.onerror = () => {
+            document.getElementById('ws-status').textContent = 'Error';
+            document.getElementById('ws-status').style.color = '#f87171';
+        };
+    }
+
+    function updateBusPosition(data) {
+        const bus_id = data.bus_id;
+        const latitude = parseFloat(data.latitude);
+        const longitude = parseFloat(data.longitude);
+        const speed = data.speed;
+
+        if (busMarkers[bus_id]) {
+            busMarkers[bus_id].setLatLng([latitude, longitude]);
+            busMarkers[bus_id].setPopupContent(
+                `<b>${data.bus_number || bus_id}</b><br>Speed: ${speed || 0} km/h`
+            );
+        } else {
+            const marker = L.marker([latitude, longitude], {
+                icon: createBusIcon('#4f8cff'),
+            }).addTo(map);
+            marker.bindPopup(`<b>${data.bus_number || bus_id}</b><br>Speed: ${speed || 0} km/h`);
+            busMarkers[bus_id] = marker;
+        }
+
+        document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+        document.getElementById('active-bus-count').textContent = Object.keys(busMarkers).length;
+    }
+
+    // ── Polling Fallback ──
+    // If WebSockets fail or we're in Redis-less mode, poll the API every 3s
+    function startPolling() {
+        setInterval(async () => {
+            // Only poll if WebSocket is not connected
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                try {
+                    const response = await fetch('/fleet/api/positions/');
+                    const data = await response.json();
+                    data.buses.forEach(bus => updateBusPosition(bus));
+                } catch (e) {
+                    console.error("Polling failed:", e);
+                }
+            }
+        }, 3000);
+    }
+    startPolling();
+
+    // Start WebSocket
+    connectWebSocket();
+
+    // Ping to keep alive
+    setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send('ping');
+        }
+    }, 30000);
+</script>
+{% endblock %}

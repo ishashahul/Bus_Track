@@ -1,0 +1,20 @@
+[project]
+name = "pytransit"
+version = "1.0.0"
+description = "Real-time GPS-driven public transport intelligence platform"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+
+[tool.black]
+line-length = 100
+target-version = ["py313"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]

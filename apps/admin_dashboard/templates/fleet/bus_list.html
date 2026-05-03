@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Bus Fleet — PyTransit Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .fleet-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+        animation: fadeIn 0.8s ease-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .bus-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .bus-card:hover {
+        transform: translateY(-8px);
+        background: var(--bg-card-hover);
+        border-color: var(--accent-blue);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+    .bus-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .bus-card:hover::before { opacity: 1; }
+    
+    .bus-id { font-size: 24px; font-weight: 700; margin-bottom: 4px; color: var(--accent-blue); }
+    .bus-plate { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+    
+    .status-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    .status-tag.active { background: rgba(74, 222, 128, 0.1); color: var(--accent-green); }
+    .status-tag.inactive { background: rgba(248, 113, 113, 0.1); color: var(--accent-red); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 style="background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🚌 Bus Fleet Management</h2>
+        <p class="subtitle">Total registered vehicles: {{ buses|length }}</p>
+    </div>
+</div>
+
+<div class="fleet-grid">
+    {% for bus in buses %}
+    <div class="bus-card">
+        <div class="bus-id">{{ bus.bus_number }}</div>
+        <div class="bus-plate">{{ bus.license_plate }}</div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="status-tag {% if bus.is_active %}active{% else %}inactive{% endif %}">
+                {% if bus.is_active %}ACTIVE{% else %}INACTIVE{% endif %}
+            </div>
+            <div style="font-size: 12px; color: var(--text-secondary);">
+                Capacity: <strong>{{ bus.capacity }}</strong>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p>No buses registered in the system yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

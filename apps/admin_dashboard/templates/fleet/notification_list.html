@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}System Notifications — PyTransit Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 style="background: linear-gradient(135deg, var(--accent-amber), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🔔 System Notifications</h2>
+        <p class="subtitle">Broadcasts and system alerts</p>
+    </div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; animation: fadeIn 0.8s ease-out;">
+    {% for notification in notifications %}
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; gap: 16px; align-items: center;">
+        <div style="font-size: 24px;">
+            {% if notification.type == 'alert' %}🛑{% elif notification.type == 'delay' %}⏳{% else %}📢{% endif %}
+        </div>
+        <div style="flex: 1;">
+            <div style="font-weight: 600; font-size: 15px; margin-bottom: 4px;">{{ notification.title }}</div>
+            <div style="font-size: 13px; color: var(--text-secondary);">{{ notification.message }}</div>
+        </div>
+        <div style="font-size: 11px; color: var(--text-secondary); text-align: right;">
+            {{ notification.created_at|date:"H:i" }}<br>
+            {{ notification.created_at|date:"M d" }}
+        </div>
+    </div>
+    {% empty %}
+    <div style="padding: 60px; text-align: center; color: var(--text-secondary);">
+        📭 No notifications at this time.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
